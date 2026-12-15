@@ -108,7 +108,9 @@ export function PlayerProvider({ children }) {
       }
       return item.category === plan.category;
     };
-    const eligibleQueue = forced ? queued : queued.filter(matchesSchedule);
+    const eligibleQueue = forced || selectedProgramme?.manual
+      ? queued
+      : queued.filter(matchesSchedule);
     let next = eligibleQueue[0] || null;
     const remainingQueue = eligibleQueue.slice(next ? 1 : 0);
 
@@ -117,6 +119,7 @@ export function PlayerProvider({ children }) {
         next = await pickTrack(plan.category, seen.current, failed.current, {
           mood: plan.mood,
           artistRestrictions: plan.artistRestrictions,
+          includeAllArtistTracks: plan.includeAllArtistTracks,
           featuredArtists: plan.featuredArtists,
           featuredSongs: plan.featuredSongs,
         });
@@ -149,10 +152,10 @@ export function PlayerProvider({ children }) {
     write('rfm:seen', seen.current);
     const selected = {
       ...next,
-      mode: forced ? 'manual' : 'scheduled',
-      scheduleKey: forced ? null : plan.programmeKey,
-      programmeTitle: forced ? '' : plan.programmeTitle,
-      slotTitle: forced ? '' : plan.slotTitle,
+      mode: forced || plan.manual ? 'manual' : 'scheduled',
+      scheduleKey: forced || plan.manual ? null : plan.programmeKey,
+      programmeTitle: forced || plan.manual ? '' : plan.programmeTitle,
+      slotTitle: forced || plan.manual ? '' : plan.slotTitle,
     };
     show(selected);
     audio.src = selected.url;
@@ -238,10 +241,23 @@ export function PlayerProvider({ children }) {
       return loadNext(mood ? { category, mood } : category);
     },
     queue,
-    playTrack: (item) => {
+    playTrack: (item, { continueArtist = false } = {}) => {
       if (busy.current) return;
-      selectedProgrammeRef.current = null;
+      const artistName = String(item.artistKey || item.artist || '').split(',')[0].trim();
+      selectedProgrammeRef.current = continueArtist && artistName
+        ? {
+          category: item.category || 'GLOBAL',
+          artistRestrictions: [artistName],
+          includeAllArtistTracks: true,
+          manual: true,
+        }
+        : null;
       const selected = { ...item, mode: 'manual', scheduleKey: null, programmeTitle: '', slotTitle: '' };
+      seen.current = {
+        ids: [...seen.current.ids, selected.id].slice(-2000),
+        keys: [...seen.current.keys, fingerprint(selected)].slice(-2000),
+      };
+      write('rfm:seen', seen.current);
       show(selected);
       audio.src = selected.url;
       audio.load();

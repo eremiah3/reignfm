@@ -300,7 +300,6 @@ GOSPEL: t(
     'Moses Bliss',
     'Tope Alabi',
     'Dunsin Oyekan',
-    'Sunmisola Agbebi',
     'Judikay',
     'Ada Ehi',
     'Frank Edwards',

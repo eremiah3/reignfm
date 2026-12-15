@@ -169,7 +169,6 @@ day('sunday', 'Sunday', 'Sunday Gospel Experience', 'A day of praise, reflection
 
   slot('reflection', 'Worship & Reflection', '18:00', '24:00', 'reflection', 'GOSPEL', [
     'Dunsin Oyekan',
-    'Sunmisola Agbebi',
     'Victoria Orenze',
     'Lawrence Oyor',
     'Tasha Cobbs Leonard',

@@ -498,6 +498,34 @@
 .tracks .pl-art {
   width: 52px;
 }
+.artist-track-tools {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0 8px;
+}
+.artist-track-tools p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.artist-track-tools label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+.artist-track-tools select {
+  min-height: 40px;
+  padding: 6px 30px 6px 10px;
+  border: 1px solid var(--sand);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
 .trk {
   display: flex;
   flex-direction: column;
@@ -1316,6 +1344,11 @@
   }
   .tracks {
     grid-template-columns: 1fr;
+  }
+  .artist-track-tools {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
   }
   .search input {
     min-width: 0;

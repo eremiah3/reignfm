@@ -3,6 +3,7 @@ import { CATEGORIES, FEATURED_CHANCE } from '../config/artists.js';
 const API = 'https://discoveryprovider.audius.co/v1';
 const BAD = /\b(?:type[\s-]?beat|instrumental|cover|remix|karaoke|bootleg|mashup|slowed|sped[\s-]?up|nightcore|a cappella|acapella|rework|flip|medley|compilation|playlist|non[\s-]?stop|mix|full\s+album)\b/i;
 const BAD_UPLOADER = /\b(?:jvo\s*records?|trendy\s*beatz|naijaloaded|9jaflaver)\b/i;
+const ARTIST_SEARCH_PAGE_SIZE = 50;
 const pools = {};
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const nameOf = (a) => (typeof a === 'string' ? a : a?.name || '');
@@ -40,16 +41,36 @@ const MOOD_TERMS = {
   reflection: ['reflection', 'prayer', 'worship', 'peace', 'quiet'],
 };
 
-async function search(name, limit) {
+async function search(name, limit, offset = 0) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
-    const res = await fetch(`${API}/tracks/search?query=${encodeURIComponent(name)}&limit=${limit}&sort_method=popular&app_name=REIGNFM`, { signal: ctrl.signal });
+    const params = new URLSearchParams({
+      query: name,
+      limit: String(limit),
+      offset: String(offset),
+      sort_method: 'popular',
+      app_name: 'REIGNFM',
+    });
+    const res = await fetch(`${API}/tracks/search?${params}`, { signal: ctrl.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return (await res.json()).data || [];
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function searchAllArtistTracks(name) {
+  const tracks = new Map();
+  for (let offset = 0; ; offset += ARTIST_SEARCH_PAGE_SIZE) {
+    const page = await search(name, ARTIST_SEARCH_PAGE_SIZE, offset);
+    const previousCount = tracks.size;
+    page.forEach((track) => {
+      if (track?.id) tracks.set(String(track.id), track);
+    });
+    if (page.length < ARTIST_SEARCH_PAGE_SIZE || tracks.size === previousCount) break;
+  }
+  return [...tracks.values()];
 }
 
 function matches(t, name) {
@@ -97,14 +118,17 @@ async function buildPool(category, force, options = {}) {
   });
   if (!terms.length) throw new Error('NO_ELIGIBLE_ARTISTS');
   const featuredKey = (Array.isArray(options.featuredArtists) ? options.featuredArtists : []).map(norm).sort().join('|');
-  const cacheKey = `${category}:${[...(allowed || [])].sort().join('|')}:featured:${featuredKey}`;
+  const includeAllArtistTracks = options.includeAllArtistTracks === true && Boolean(allowed);
+  const cacheKey = `${category}:${includeAllArtistTracks ? 'all' : 'page'}:${[...(allowed || [])].sort().join('|')}:featured:${featuredKey}`;
   const hit = pools[cacheKey];
   if (!force && hit && Date.now() - hit.time < 600000) return hit.tracks;
   const chosen = force || allowed
     ? terms
     : [...terms.filter(([, w]) => w >= 5), ...shuffle(terms.filter(([, w]) => w < 5)).slice(0, 10)];
   const results = await Promise.all(chosen.map(([name, weight]) => (
-    search(name, allowed || weight > 1 ? 50 : 20)
+    (includeAllArtistTracks
+      ? searchAllArtistTracks(name)
+      : search(name, allowed || weight > 1 ? 50 : 20))
       .then((data) => ({ ok: true, data, name }), () => ({ ok: false }))
   )));
   if (!results.some((r) => r.ok)) throw new Error('SEARCH_UNAVAILABLE');
@@ -120,6 +144,7 @@ async function buildPool(category, force, options = {}) {
       artistKey: r.name,
       art: t.artwork?.['480x480'] || t.artwork?.['150x150'] || null,
       url: t.stream.url,
+      releaseDate: t.release_date || t.created_at || t.updated_at || null,
       category,
       plays: Number(t.play_count) || 0,
       moodText: [t.title, t.description, t.genre, t.tags].filter(Boolean).join(' '),
@@ -156,7 +181,8 @@ function choose(list, category, options = {}) {
 
 export async function pickTrack(category, seen, failed, options = {}) {
   let latestPool = [];
-  for (const force of [false, true]) {
+  const refreshPool = options.includeAllArtistTracks ? [false] : [false, true];
+  for (const force of refreshPool) {
     const pool = await buildPool(category, force, options);
     latestPool = pool;
     const fresh = pool.filter((t) => !failed.has(t.id) && !seen.ids.includes(t.id) && !seen.keys.includes(fingerprint(t)));
@@ -198,6 +224,7 @@ export async function searchCatalog(query, category = null) {
         artistKey: t.user?.name || matchedArtist,
         art: t.artwork?.['480x480'] || t.artwork?.['150x150'] || null,
         url: t.stream.url,
+        releaseDate: t.release_date || t.created_at || t.updated_at || null,
         category: category || 'SEARCH',
         plays: Number(t.play_count) || 0,
       };

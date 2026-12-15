@@ -63,29 +63,90 @@ test('catalog searches stay within the selected genre', async () => {
   });
 });
 
-test('genre search recognizes featured artists in track titles despite different uploaders', async () => {
+test('genre search recognizes artists in track titles despite different uploaders', async () => {
   await withCatalog([
-    { ...track('uploaded-sunmisola-song', 2, 'Nuel'), title: 'sunmisola_agbebi1661472395967' },
+    { ...track('uploaded-sinach-song', 2, 'Nuel'), title: 'sinach_new_song' },
     track('pop-song', 1, 'Rihanna'),
   ], async () => {
-    const results = await searchCatalog('Sunmisola', 'GOSPEL');
+    const results = await searchCatalog('Sinach', 'GOSPEL');
 
     assert.equal(results.length, 1);
-    assert.equal(results[0].artist, 'Sunmisola Agbebi');
+    assert.equal(results[0].artist, 'Sinach');
   });
 });
 
 test('artist browsing returns multiple matching tracks for one artist', async () => {
   const songs = Array.from({ length: 6 }, (_, index) => (
-    track(`sunmisola-song-${index + 1}`, 10 - index, 'Sunmisola Agbebi')
+    track(`gospel-artist-song-${index + 1}`, 10 - index, 'Test Gospel Artist')
   ));
 
   await withCatalog(songs, async () => {
-    const results = await browse('GOSPEL', { artistRestrictions: ['Sunmisola Agbebi'] });
+    const results = await browse('GOSPEL', { artistRestrictions: ['Test Gospel Artist'] });
 
     assert.equal(results.length, 6);
-    assert.ok(results.every((song) => song.artist === 'Sunmisola Agbebi'));
+    assert.ok(results.every((song) => song.artist === 'Test Gospel Artist'));
   });
+});
+
+test('artist browsing paginates through every available track', async () => {
+  const songs = Array.from({ length: 125 }, (_, index) => ({
+    ...track(`artist-song-${index + 1}`, 125 - index, 'Test Artist'),
+    release_date: new Date(Date.UTC(2020, 0, index + 1)).toISOString(),
+  }));
+  const previousFetch = globalThis.fetch;
+  const offsets = [];
+  globalThis.fetch = async (url) => {
+    const params = new URL(url).searchParams;
+    const offset = Number(params.get('offset'));
+    const limit = Number(params.get('limit'));
+    offsets.push(offset);
+    return {
+      ok: true,
+      json: async () => ({ data: songs.slice(offset, offset + limit) }),
+    };
+  };
+
+  try {
+    const results = await browse('POP', {
+      artistRestrictions: ['Test Artist'],
+      includeAllArtistTracks: true,
+    });
+
+    assert.equal(results.length, 125);
+    assert.equal(new Set(results.map(({ id }) => id)).size, 125);
+    assert.deepEqual(offsets, [0, 50, 100]);
+    assert.ok(results.every((song) => song.artist === 'Test Artist' && song.releaseDate));
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test('artist playback reuses the full catalog when it needs another track', async () => {
+  const songs = [
+    track('replay-song-a', 2, 'Replay Artist'),
+    track('replay-song-b', 1, 'Replay Artist'),
+  ];
+  const previousFetch = globalThis.fetch;
+  let fetchCount = 0;
+  globalThis.fetch = async () => {
+    fetchCount += 1;
+    return { ok: true, json: async () => ({ data: songs }) };
+  };
+
+  try {
+    const result = await pickTrack('POP', {
+      ids: songs.map(({ id }) => id),
+      keys: [],
+    }, new Set(), {
+      artistRestrictions: ['Replay Artist'],
+      includeAllArtistTracks: true,
+    });
+
+    assert.equal(result.id, 'replay-song-a');
+    assert.equal(fetchCount, 1);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
 });
 
 test('scheduled artist restrictions are all searched instead of being randomly capped', async () => {

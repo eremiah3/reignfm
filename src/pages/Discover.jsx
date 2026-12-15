@@ -17,6 +17,18 @@ const START_WITH = {
   })),
 };
 
+function dateValue(value) {
+  const timestamp = Date.parse(value || '');
+  return Number.isFinite(timestamp) ? timestamp : 0;
+}
+
+function formatReleaseDate(value) {
+  const timestamp = dateValue(value);
+  return timestamp
+    ? new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric' }).format(timestamp)
+    : '';
+}
+
 export default function Discover() {
   usePageMeta('Discover | REIGNFM', 'Browse genres, search for artists and songs, and build your queue.');
   const { playTrack, enqueue, queue } = usePlayer();
@@ -24,6 +36,7 @@ export default function Discover() {
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
   const [selectedArtist, setSelectedArtist] = useState('');
+  const [artistSort, setArtistSort] = useState('newest');
   const [state, setState] = useState({ loading: true, tracks: [], error: '' });
   const suggestions = START_WITH[cat] || [];
 
@@ -31,12 +44,12 @@ export default function Discover() {
     let live = true;
     setState({ loading: true, tracks: [], error: '' });
     const request = selectedArtist
-      ? browse(cat, { artistRestrictions: [selectedArtist] })
+      ? browse(cat, { artistRestrictions: [selectedArtist], includeAllArtistTracks: true })
       : query
         ? searchCatalog(query, cat)
         : browse(cat);
     request.then(
-      (tracks) => live && setState({ loading: false, tracks: tracks.slice(0, selectedArtist ? 50 : 40), error: '' }),
+      (tracks) => live && setState({ loading: false, tracks: selectedArtist ? tracks : tracks.slice(0, 40), error: '' }),
       () => live && setState({ loading: false, tracks: [], error: 'Music could not load. Check your connection and try again.' })
     );
     return () => { live = false; };
@@ -45,6 +58,11 @@ export default function Discover() {
   const run = (value) => { setSelectedArtist(''); setQ(value); setQuery(value.trim()); };
   const genreLabel = GENRES.find((g) => g.category === cat)?.label || cat;
   const label = query ? `Results for “${query}”` : selectedArtist ? `Songs by ${selectedArtist}` : genreLabel;
+  const visibleTracks = selectedArtist
+    ? [...state.tracks].sort((a, b) => artistSort === 'popular'
+      ? b.plays - a.plays
+      : dateValue(b.releaseDate) - dateValue(a.releaseDate))
+    : state.tracks;
 
   return (
     <>
@@ -69,7 +87,7 @@ export default function Discover() {
               key={name}
               className="chip"
               aria-pressed={selectedArtist === name}
-              onClick={() => { setQ(''); setQuery(''); setSelectedArtist(name); }}
+              onClick={() => { setQ(''); setQuery(''); setArtistSort('newest'); setSelectedArtist(name); }}
             >
               {name}
             </button>
@@ -78,16 +96,28 @@ export default function Discover() {
 
         <h2 className="sub">{label}</h2>
         {!query && !selectedArtist && <p className="muted">Popular tracks from the {genreLabel} catalog.</p>}
+        {selectedArtist && !state.loading && !state.error && state.tracks.length > 0 && (
+          <div className="artist-track-tools">
+            <p>{state.tracks.length} matching tracks from the available catalog.</p>
+            <label>
+              Sort songs
+              <select value={artistSort} onChange={(event) => setArtistSort(event.target.value)}>
+                <option value="newest">Newest first</option>
+                <option value="popular">Most played</option>
+              </select>
+            </label>
+          </div>
+        )}
         {state.loading && <p className="muted"><Loader2 className="spin" /> Loading tracks…</p>}
         {state.error && <p className="notice" role="alert">{state.error}</p>}
         {!state.loading && !state.error && !state.tracks.length && <div className="empty"><h3>No tracks found.</h3><p>Try a different name or spelling.</p></div>}
-        <ol className="tracks">{state.tracks.map((t) => {
+        <ol className="tracks">{visibleTracks.map((t) => {
           const queued = queue.some((x) => x.id === t.id);
           return (
             <li key={t.id}>
               <Art track={t} />
-              <div className="trk"><strong>{t.title}</strong><span>{t.artist}</span><small>{t.plays.toLocaleString()} plays</small></div>
-              <button className="ib ib--red" onClick={() => playTrack(t)} aria-label={`Play ${t.title}`}><Play /></button>
+              <div className="trk"><strong>{t.title}</strong><span>{t.artist}</span>{selectedArtist && formatReleaseDate(t.releaseDate) && <small>{formatReleaseDate(t.releaseDate)}</small>}<small>{t.plays.toLocaleString()} plays</small></div>
+              <button className="ib ib--red" onClick={() => playTrack(t, { continueArtist: Boolean(selectedArtist) })} aria-label={`Play ${t.title}`}><Play /></button>
               <button className="ib" onClick={() => enqueue(t)} disabled={queued} aria-label={queued ? `${t.title} is in your queue` : `Add ${t.title} to queue`}>{queued ? <Check /> : <ListPlus />}</button>
             </li>
           );
