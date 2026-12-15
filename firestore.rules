@@ -1,0 +1,99 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Visitors can only submit forms. Submissions remain private for console review.
+    function req(d, k, max) { return d[k] is string && d[k].size() > 0 && d[k].size() <= max; }
+    function opt(d, k, max) { return !(k in d) || (d[k] is string && d[k].size() <= max); }
+    function meta(d) { return d.status == 'new' && d.createdAt == request.time; }
+    function scheduleAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true;
+    }
+    function validCoordinates(d) {
+      return d.coordinates is list && d.coordinates.size() == 2
+        && d.coordinates[0] is number && d.coordinates[0] >= -180 && d.coordinates[0] <= 180
+        && d.coordinates[1] is number && d.coordinates[1] >= -90 && d.coordinates[1] <= 90;
+    }
+    function validRegionalCollection(d) {
+      return d.keys().hasOnly(['city', 'country', 'coordinates', 'category', 'genres', 'artists', 'description', 'enabled', 'updatedAt'])
+        && req(d, 'city', 100) && req(d, 'country', 100) && validCoordinates(d)
+        && req(d, 'category', 40) && d.genres is list && d.genres.size() <= 12
+        && d.artists is list && d.artists.size() <= 30
+        && d.description is string && d.description.size() <= 600
+        && d.enabled is bool && d.updatedAt == request.time;
+    }
+    function validRadioStation(d) {
+      return d.keys().hasOnly(['name', 'city', 'country', 'regionId', 'coordinates', 'streamUrl', 'stationUrl', 'genres', 'verified', 'enabled', 'updatedAt'])
+        && req(d, 'name', 160) && req(d, 'city', 100) && req(d, 'country', 100)
+        && req(d, 'regionId', 100) && validCoordinates(d)
+        && req(d, 'streamUrl', 1000) && d.streamUrl.matches('https://.+')
+        && req(d, 'stationUrl', 1000) && d.stationUrl.matches('https://.+')
+        && d.genres is list && d.genres.size() <= 12
+        && d.verified is bool && d.enabled is bool
+        && (d.enabled == false || d.verified == true)
+        && d.updatedAt == request.time;
+    }
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update, delete: if false;
+    }
+    match /radioSchedule/{scheduleId} {
+      allow read: if true;
+      allow create, update: if scheduleId == 'weekly' && scheduleAdmin()
+        && request.resource.data.keys().hasOnly(['timezone', 'days'])
+        && request.resource.data.timezone == 'Africa/Lagos'
+        && request.resource.data.days is list
+        && request.resource.data.days.size() == 7;
+      allow delete: if false;
+    }
+    match /regionalCollections/{collectionId} {
+      allow read: if true;
+      allow create, update: if scheduleAdmin() && validRegionalCollection(request.resource.data);
+      allow delete: if false;
+    }
+    match /radioStations/{stationId} {
+      allow read: if (resource.data.verified == true && resource.data.enabled == true) || scheduleAdmin();
+      allow create, update: if scheduleAdmin() && validRadioStation(request.resource.data);
+      allow delete: if false;
+    }
+    match /contactMessages/{id} {
+      allow create: if meta(request.resource.data)
+        && request.resource.data.keys().hasOnly(['name', 'email', 'subject', 'category', 'message', 'status', 'createdAt'])
+        && req(request.resource.data, 'name', 120) && req(request.resource.data, 'email', 200)
+        && request.resource.data.email.matches('.+@.+\\..+')
+        && req(request.resource.data, 'subject', 200) && req(request.resource.data, 'category', 60)
+        && req(request.resource.data, 'message', 2000);
+      allow read, update, delete: if false;
+    }
+    match /musicRequests/{id} {
+      allow create: if meta(request.resource.data)
+        && request.resource.data.keys().hasOnly(['name', 'email', 'song', 'artist', 'dedication', 'status', 'createdAt'])
+        && req(request.resource.data, 'name', 120) && opt(request.resource.data, 'email', 200)
+        && req(request.resource.data, 'song', 200) && req(request.resource.data, 'artist', 200)
+        && opt(request.resource.data, 'dedication', 500);
+      allow read, update, delete: if false;
+    }
+    match /listenerShoutouts/{id} {
+      allow create: if meta(request.resource.data)
+        && request.resource.data.keys().hasOnly(['name', 'message', 'status', 'createdAt'])
+        && req(request.resource.data, 'name', 120) && req(request.resource.data, 'message', 500);
+      allow read, update, delete: if false;
+    }
+    match /listenerFeedback/{id} {
+      allow create: if meta(request.resource.data)
+        && request.resource.data.keys().hasOnly(['name', 'message', 'status', 'createdAt'])
+        && opt(request.resource.data, 'name', 120) && req(request.resource.data, 'message', 2000);
+      allow read, update, delete: if false;
+    }
+    match /partnershipEnquiries/{id} {
+      allow create: if meta(request.resource.data)
+        && request.resource.data.keys().hasOnly(['name', 'company', 'email', 'phone', 'enquiryType', 'message', 'status', 'createdAt'])
+        && req(request.resource.data, 'name', 120) && req(request.resource.data, 'company', 200)
+        && req(request.resource.data, 'email', 200) && request.resource.data.email.matches('.+@.+\\..+')
+        && opt(request.resource.data, 'phone', 40) && req(request.resource.data, 'enquiryType', 60)
+        && req(request.resource.data, 'message', 2000);
+      allow read, update, delete: if false;
+    }
+  }
+}

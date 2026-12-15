@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+functions/.env
+functions/.secret.local
+functions/.secret.local.*
+workers/.dev.vars
+workers/.dev.vars.*
+.wrangler/
