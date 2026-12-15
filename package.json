@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:news": "node --test functions/news-api.test.js workers/news-api.test.js",
+    "test:news": "node --test api/news.test.js functions/news-api.test.js workers/news-api.test.js",
     "worker:dev": "wrangler dev --config workers/wrangler.toml --port 8787",
     "worker:deploy": "wrangler deploy --config workers/wrangler.toml"
   },

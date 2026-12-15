@@ -30,6 +30,9 @@ The headlines feed combines public RSS feeds from BBC Africa, Al Jazeera, Channe
 ### Local development
 Run `npm run dev`. Vite serves both the frontend and `/api/news` on port 5180, so local development needs one command, one process and one port. No news API key is required. Run `npm run test:news` and `npm run build` to validate changes.
 
+### Vercel deployment
+Vercel serves `/api/news` from `api/news.js`, using the same multi-source RSS handler as local development. No `VITE_NEWS_API_URL` setting is required for the Vercel deployment.
+
 ### Worker deployment
 1. Create a Cloudflare account and sign in:
    ```powershell
@@ -39,7 +42,7 @@ Run `npm run dev`. Vite serves both the frontend and `/api/news` on port 5180, s
    ```powershell
    npm run worker:deploy
    ```
-3. Set `VITE_NEWS_API_URL` to the deployed Worker URL ending in `/api/news` in the frontend build environment, then build and deploy the site. Update `ALLOWED_ORIGINS` in `workers/wrangler.toml` if the site uses a custom domain.
+3. If you want the frontend to use the Worker instead of its same-origin API, set `VITE_NEWS_API_URL` to the deployed Worker URL ending in `/api/news` in the frontend build environment, then build and deploy the site. Update `ALLOWED_ORIGINS` in `workers/wrangler.toml` to include the site origin.
 
 The Worker applies origin checks, request validation, bounded feed timeouts, request coalescing, five-minute caching and stale-if-error handling. Browser and server caches expire headlines within 24 hours. Cloudflare plan limits apply.
 
