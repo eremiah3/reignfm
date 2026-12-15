@@ -1,13 +1,38 @@
+import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Photo from '../components/Photo';
 import PageHero, { Journey } from '../components/PageHero';
 import usePageMeta from '../hooks/usePageMeta';
 
 const VALUES = [
-  ['Quality Content', 'We bring listeners carefully curated music and diverse selections, creating an enjoyable experience filled with sounds worth discovering.'],
-  ['Great Music Experience', 'Our passion for music drives us to create an engaging listening experience that celebrates different genres, artists and musical influences.'],
-  ['Connection Through Music', 'We believe music has the power to bring people together, cross boundaries and create shared experiences regardless of location or background.'],
-  ['Easy Access', 'REIGNFM aims to make discovering and enjoying great music simple and accessible, wherever you are.'],
+  ['Music with room to explore', 'We bring familiar sounds together with artists and styles you may not have found yet, so discovery feels like a natural part of listening.'],
+  ['A mix that keeps moving', 'The player is built around a continuous mix. Press play, settle into the sound and keep browsing without having to manage a playlist.'],
+  ['A place for listener voices', 'Song requests, shout-outs and feedback are welcome. Submissions are reviewed before anything is shared publicly.'],
+  ['Headlines with attribution', 'Our newsroom presents publisher headlines and credits. We do not reproduce full articles, and the original reporting stays with its publisher.'],
+];
+
+const PATHWAYS = [
+  {
+    number: '01',
+    title: 'Tune in',
+    description: 'Settle into a continuous mix made to carry you from a quiet morning into a full day.',
+    to: '/listen',
+    link: 'Listen now',
+  },
+  {
+    number: '02',
+    title: 'Find your next favourite',
+    description: 'Explore artists and sounds beyond your usual rotation, at your own pace.',
+    to: '/discover',
+    link: 'Explore music',
+  },
+  {
+    number: '03',
+    title: 'Bring your voice',
+    description: 'Send a song request, share a shout-out or tell us what would make listening better.',
+    to: '/community',
+    link: 'Join the community',
+  },
 ];
 
 export default function About() {
@@ -26,9 +51,9 @@ export default function About() {
           <div className="about-intro-copy">
             <p className="about-kicker">Our story</p>
             <h2>Music is more than entertainment.</h2>
-            <p>We are passionate about curating a diverse soundscape that blends music, conversation and inspiration for listeners across the globe.</p>
-            <p>At REIGNFM, we believe music is a universal language that connects, uplifts and empowers. Our carefully curated selections celebrate different sounds, genres, cultures and generations, ensuring there is something for every listener.</p>
-            <p>Whether you’re relaxing at home, powering through your day or simply looking for a good vibe, REIGNFM is here to soundtrack your moments.</p>
+            <p>REIGNFM brings music, culture and community into one online listening experience. We pair a continuous mix with artist discovery and headlines from the stories shaping culture.</p>
+            <p>We want it to feel easy to press play and stay curious: hear a familiar sound, find an artist you did not know, or see which publishers are covering the stories shaping culture.</p>
+            <p>Whether you are starting the day, heading home or taking a moment to reset, REIGNFM is here to soundtrack the moments in between.</p>
           </div>
           <Photo name="hero" src="/images/about.jpg" alt="REIGNFM station image" className="about-feature-photo" useStockFallback={false} />
         </section>
@@ -53,7 +78,7 @@ export default function About() {
         <section className="about-values">
           <header className="about-section-heading">
             <p className="about-kicker">What makes us different</p>
-            <h2>More to discover in every listen.</h2>
+            <h2>A sound with room to explore.</h2>
           </header>
           <div className="about-values-grid">
             {VALUES.map(([title, description], index) => (
@@ -63,6 +88,49 @@ export default function About() {
                 <p>{description}</p>
               </article>
             ))}
+          </div>
+        </section>
+
+        <section className="about-pathways" aria-labelledby="about-pathways-title">
+          <header className="about-section-heading">
+            <p className="about-kicker">Make it yours</p>
+            <h2 id="about-pathways-title">A few ways to get started.</h2>
+          </header>
+          <div className="about-pathways-grid">
+            {PATHWAYS.map(({ number, title, description, to, link }) => (
+              <article key={number}>
+                <span className="about-pathway-number">{number}</span>
+                <h3>{title}</h3>
+                <p>{description}</p>
+                <Link to={to}>{link}<ArrowRight aria-hidden="true" /></Link>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="about-faq" aria-labelledby="about-faq-title">
+          <div className="about-faq-intro">
+            <p className="about-kicker">Good to know</p>
+            <h2 id="about-faq-title">A little more about how we work.</h2>
+            <p>Here are a few quick answers about listening, sharing and finding your way around REIGNFM.</p>
+          </div>
+          <div className="about-faq-list">
+            <details>
+              <summary>What can I listen to on REIGNFM?</summary>
+              <p>REIGNFM is an online station with a continuous music mix, artist discovery and a newsroom for current headlines.</p>
+            </details>
+            <details>
+              <summary>Can I send a song request or shout-out?</summary>
+              <p>Yes. Send a request, shout-out or feedback through the <Link to="/community">Community page</Link>. Submissions are reviewed and are not published automatically.</p>
+            </details>
+            <details>
+              <summary>Where do the news headlines come from?</summary>
+              <p>Headlines are credited to their publishers. We show headline information rather than republishing full articles, so visit the publisher for the complete story.</p>
+            </details>
+            <details>
+              <summary>How can I work with REIGNFM?</summary>
+              <p>For a partnership or advertising enquiry, <Link to="/contact">get in touch with our team</Link> and tell us what you have in mind.</p>
+            </details>
           </div>
         </section>
       </div>

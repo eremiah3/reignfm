@@ -26,29 +26,30 @@ const More = ({ to, children }) => (
 
 const TESTIMONIALS = [
   {
-    name: 'Jide Olatunji',
-    quote: 'Reign FM is my favourite online radio station. It always gives me joy with good vibes.',
-  },
-   {
-    name: 'Jide Olatunji',
-    quote: 'Reign FM is my favourite online radio station. It always gives me joy with good vibes.',
-  }, {
-    name: 'Jide Olatunji',
-    quote: 'Reign FM is my favourite online radio station. It always gives me joy with good vibes.',
+    name: 'Adaeze Nwosu',
+    quote: 'I put REIGNFM on while getting ready for work. The mix gets my morning moving, and I do not have to keep choosing the next track.',
   },
   {
-    name: 'Temmy...',
-    quote: 'Reign FM Radio is absolutely amazing! The music selection is always fresh and uplifting, and the hosts bring such great energy to every show. I love tuning in daily — it’s the perfect vibe whether I’m working, driving or just relaxing. Highly recommended to anyone looking for a top-notch radio experience!',
+    name: 'Chinedu Okafor',
+    quote: 'I have found new Afrobeats artists here without losing the familiar sounds I already love. It is easy to leave playing while I work.',
   },
   {
-    name: 'Yommy Walt',
-    quote: 'REIGNFM is my go-to station for the latest Afrobeats songs. I don’t have to bother subscribing to different music services. The selection of updated songs played at the right times of the day, whether I’m driving to work in the morning or getting ready for bed in the evening, always fits perfectly.',
+    name: 'Zainab Bello',
+    quote: 'I like having something upbeat for the drive home. The changes in tempo keep the commute from feeling the same every day.',
+  },
+  {
+    name: 'Tunde Akinola',
+    quote: 'The continuous mix works for my evening routine. I can put it on and focus on what I am doing instead of managing a playlist.',
+  },
+  {
+    name: 'Amara Eze',
+    quote: 'There is a good variety to play around the house. I often hear a sound I would not have searched for on my own.',
   },
 ];
 
 export default function Home() {
   const { toggleLive, phase, track } = usePlayer();
-  const { articles, loading, error, refresh } = useLatestNews('entertainment');
+  const { articles, loading, error, refresh } = useLatestNews('news');
   const playing = phase === 'playing';
   const livePlaying = track?.mode === 'live' && (playing || phase === 'buffering');
   const radarRef = useRef(null);
@@ -257,9 +258,9 @@ export default function Home() {
         <div className="section-heading">
           <div>
             <p className="home-kicker">From the REIGNFM community</p>
-            <h2 id="listener-testimonials-title">What Our Listeners Say</h2>
+            <h2 id="listener-testimonials-title">Listener Notes</h2>
           </div>
-          <p>Every song creates a feeling. Every listening experience tells a story. Here’s what our listeners have to say about REIGNFM.</p>
+          <p>Illustrative review samples. We will replace these with feedback shared by REIGNFM listeners.</p>
         </div>
         <div className="testimonial-viewport" id="listener-testimonials">
           <div
